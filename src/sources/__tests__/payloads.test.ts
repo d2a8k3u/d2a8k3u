@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { parseLatestCommit, parseLatestCommitResponse } from "../payloads.ts";
+import { parseLatestCommit, parseLatestCommitResponse, parsePublicRepos } from "../payloads.ts";
 
 const commitsPayload = [
   {
@@ -28,6 +28,30 @@ test("a repository that does not exist yet or is empty has no latest commit, oth
   assert.equal(parseLatestCommitResponse(404, { message: "Not Found" }), null);
   assert.equal(parseLatestCommitResponse(409, { message: "Git Repository is empty." }), null);
   assert.throws(() => parseLatestCommitResponse(500, { message: "Server Error" }), /500/);
+});
+
+test("public repositories become their names and fork flags", () => {
+  const reposPayload = [
+    { name: "agentic-team", fork: false, archived: false },
+    { name: "seo-skills", fork: true, archived: true },
+  ];
+  assert.deepEqual(parsePublicRepos(200, reposPayload), [
+    { name: "agentic-team", isFork: false },
+    { name: "seo-skills", isFork: true },
+  ]);
+});
+
+test("a failed or malformed repository listing throws instead of emptying the card", () => {
+  const cases: [string, number, unknown, RegExp][] = [
+    ["failed request", 403, { message: "API rate limit exceeded" }, /403/],
+    ["not a list", 200, { message: "Not Found" }, /Expected a list of repositories/],
+    ["repository not an object", 200, [null], /Expected repos\[0\] to be an object/],
+    ["name missing", 200, [{ fork: false }], /"name"/],
+    ["fork flag missing", 200, [{ name: "agentic-team" }], /"fork"/],
+  ];
+  for (const [name, status, payload, failure] of cases) {
+    assert.throws(() => parsePublicRepos(status, payload), failure, name);
+  }
 });
 
 test("malformed commit payloads are rejected with the field that broke", () => {

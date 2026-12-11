@@ -3,6 +3,11 @@ export interface Commit {
   committedAt: Date;
 }
 
+export interface PublicRepo {
+  name: string;
+  isFork: boolean;
+}
+
 export interface RepoActivity {
   name: string;
   lastCommit: Commit;

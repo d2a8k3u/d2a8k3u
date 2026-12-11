@@ -1,4 +1,4 @@
-import type { Commit } from "../repos/model.ts";
+import type { Commit, PublicRepo } from "../repos/model.ts";
 
 type Payload = Readonly<Record<string, unknown>>;
 
@@ -21,6 +21,15 @@ export function parseLatestCommit(body: unknown): Commit {
   return { subject, committedAt: requireDate(committer, "date") };
 }
 
+export function parsePublicRepos(status: number, body: unknown): PublicRepo[] {
+  if (status !== HTTP_OK) throw new Error(`Repository list request failed with status ${status}`);
+  if (!Array.isArray(body)) throw new Error("Expected a list of repositories");
+  return body.map((item, index) => {
+    const repo = asPayload(item, `repos[${index}]`);
+    return { name: requireString(repo, "name"), isFork: requireBoolean(repo, "fork") };
+  });
+}
+
 function asPayload(value: unknown, label: string): Payload {
   if (typeof value !== "object" || value === null || Array.isArray(value)) {
     throw new Error(`Expected ${label} to be an object`);
@@ -31,6 +40,12 @@ function asPayload(value: unknown, label: string): Payload {
 function requireString(payload: Payload, field: string): string {
   const value = payload[field];
   if (typeof value !== "string") throw new Error(`Expected "${field}" to be a string`);
+  return value;
+}
+
+function requireBoolean(payload: Payload, field: string): boolean {
+  const value = payload[field];
+  if (typeof value !== "boolean") throw new Error(`Expected "${field}" to be a boolean`);
   return value;
 }
 
