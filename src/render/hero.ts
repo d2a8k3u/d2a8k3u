@@ -3,10 +3,14 @@ import { rasterCss, rasterTicks, spikeRaster } from "./raster.ts";
 import { escapeXml } from "./text.ts";
 import type { Theme } from "./theme.ts";
 
+export interface StatementPart {
+  text: string;
+  accent: boolean;
+}
+
 export interface HeroCopy {
   name: string;
-  statement: string;
-  statementAccent: string;
+  statement: readonly StatementPart[];
   details: string;
 }
 
@@ -27,8 +31,13 @@ const BURST_COLUMNS: readonly { x: number; delaySeconds: number }[] = [
   { x: 712, delaySeconds: 2.8 },
 ];
 const REVEAL_DELAY_SECONDS = 3;
-const PANEL = { x: 36, y: 92, width: 560, height: 156 };
+const PANEL = { x: 36, y: 92, width: 608, height: 156 };
 const TEXT_X = 60;
+
+function statementPartMarkup(part: StatementPart, theme: Theme): string {
+  const text = escapeXml(part.text);
+  return part.accent ? `<tspan fill="${theme.accentText}">${text}</tspan>` : text;
+}
 
 export function renderHero(copy: HeroCopy, theme: Theme, sans: FontFace, mono: FontFace): string {
   const spikes = spikeRaster(RASTER_SEED, {
@@ -38,6 +47,7 @@ export function renderHero(copy: HeroCopy, theme: Theme, sans: FontFace, mono: F
     xEnd: RASTER_X_END,
   });
   const rowY = (row: number): number => ROW_TOP + row * ROW_PITCH;
+  const statementText = copy.statement.map((part) => part.text).join("");
 
   const bursts = BURST_COLUMNS.flatMap((column) =>
     Array.from(
@@ -54,14 +64,14 @@ export function renderHero(copy: HeroCopy, theme: Theme, sans: FontFace, mono: F
     '<g class="r">',
     `<rect x="${PANEL.x}" y="${PANEL.y}" width="${PANEL.width}" height="${PANEL.height}" rx="12" fill="${theme.background}" fill-opacity=".9"/>`,
     `<text class="name" x="${TEXT_X}" y="160" fill="${theme.text}">${escapeXml(copy.name)}</text>`,
-    `<text class="statement" x="${TEXT_X}" y="198" fill="${theme.text}">${escapeXml(copy.statement)} <tspan fill="${theme.accentText}">${escapeXml(copy.statementAccent)}</tspan></text>`,
+    `<text class="statement" x="${TEXT_X}" y="198" fill="${theme.text}">${copy.statement.map((part) => statementPartMarkup(part, theme)).join("")}</text>`,
     `<text class="details" x="${TEXT_X}" y="228" fill="${theme.muted}">${escapeXml(copy.details)}</text>`,
     "</g>",
   ];
 
   const css = [
     `.name{font-family:"${SANS_FAMILY}",system-ui,sans-serif;font-size:58px;font-weight:700;letter-spacing:-1.5px}`,
-    `.statement{font-family:"${SANS_FAMILY}",system-ui,sans-serif;font-size:22px;font-weight:500}`,
+    `.statement{font-family:"${SANS_FAMILY}",system-ui,sans-serif;font-size:19px;font-weight:500}`,
     `.details{font-family:"${MONO_FAMILY}",ui-monospace,monospace;font-size:13px}`,
     rasterCss(theme.spikeQuiet, theme.spike),
     `.b{fill:${theme.spike};opacity:.2;animation:burst 1.4s ease-out backwards}`,
@@ -73,7 +83,7 @@ export function renderHero(copy: HeroCopy, theme: Theme, sans: FontFace, mono: F
   return svgDocument({
     width: WIDTH,
     height: HEIGHT,
-    title: `${copy.name}. ${copy.statement} ${copy.statementAccent} ${copy.details}`,
+    title: `${copy.name}. ${statementText} ${copy.details}`,
     faces: [sans, mono],
     css,
     body: body.join("\n"),
