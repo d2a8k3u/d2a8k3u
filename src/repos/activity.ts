@@ -1,8 +1,13 @@
-import type { Commit, RepoActivity, TrackedActivity } from "./model.ts";
+import type { Commit, PublicRepo, RepoActivity, TrackedActivity } from "./model.ts";
 
 export interface TrackedRepo {
   name: string;
   lastCommit: Commit | null;
+}
+
+export function isShippingRepo(repo: PublicRepo, owner: string): boolean {
+  const isProfileRepo = repo.name === owner;
+  return !repo.isFork && !isProfileRepo;
 }
 
 export function withCommits(repos: readonly TrackedRepo[]): TrackedActivity {

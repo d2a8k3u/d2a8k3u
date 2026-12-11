@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { isActive, latestShipped, relativeAge, withCommits } from "../activity.ts";
+import { isActive, isShippingRepo, latestShipped, relativeAge, withCommits } from "../activity.ts";
+import type { PublicRepo } from "../model.ts";
 import { repoActivity } from "./fixtures.ts";
 
 const NOW = new Date("2026-12-06T05:00:00Z");
@@ -28,6 +29,17 @@ test("relativeAge picks the largest whole unit at each boundary", () => {
 test("isActive holds for a commit younger than seven days only", () => {
   assert.equal(isActive(before(7 * DAY_MS - 1), NOW), true);
   assert.equal(isActive(before(7 * DAY_MS), NOW), false);
+});
+
+test("forks and the profile repository itself never count as shipped work", () => {
+  const cases: [PublicRepo, boolean][] = [
+    [{ name: "agentic-team", isFork: false }, true],
+    [{ name: "seo-skills", isFork: true }, false],
+    [{ name: "d2a8k3u", isFork: false }, false],
+  ];
+  for (const [repo, expected] of cases) {
+    assert.equal(isShippingRepo(repo, "d2a8k3u"), expected, repo.name);
+  }
 });
 
 test("repositories without a commit yet are left out, and none at all is an error", () => {
