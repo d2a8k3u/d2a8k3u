@@ -1,4 +1,4 @@
-import { escapeXml, type Measure } from "./text.ts";
+import { escapeXml } from "./text.ts";
 
 export interface FontFace {
   family: string;
@@ -16,13 +16,8 @@ export interface SvgDocument {
 
 export const SANS_FAMILY = "Inter Tight";
 export const MONO_FAMILY = "JetBrains Mono";
-const MONO_ADVANCE_EM = 0.6;
 
 const REDUCED_MOTION_CSS = "@media (prefers-reduced-motion:reduce){*{animation:none!important}}";
-
-export function monoMeasure(fontSizePx: number): Measure {
-  return (text) => [...text].length * MONO_ADVANCE_EM * fontSizePx;
-}
 
 export function svgDocument(document: SvgDocument): string {
   const fontCss = document.faces.map(fontFaceCss).join("");
